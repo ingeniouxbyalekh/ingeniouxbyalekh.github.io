@@ -289,8 +289,8 @@ function render(old) {
       if (FLASH.addedFiles) bits.push(FLASH.addedFiles + ' file' + (FLASH.addedFiles > 1 ? 's' : ''));
       if (FLASH.addedPaper) bits.push(FLASH.addedPaper + ' A4 sheet' + (FLASH.addedPaper > 1 ? 's' : ''));
       banner = `<div class="note ok" id="flashBox"><span>✅</span><span>${esc(bits.join(' + ') || 'Items')} added to your token. Price updated.</span><button class="x" id="flashX" aria-label="Dismiss">✕</button></div>`;
-    } else if (FLASH.isNew) {
-      banner = `<div class="note ok" id="flashBox"><span>✅</span><span>${isStore ? 'Payment received. Collect your items at the desk.' : 'Files uploaded. Keep this page — it shows your price and payment.'}</span><button class="x" id="flashX" aria-label="Dismiss">✕</button></div>`;
+    } else if (FLASH.isNew && isStore) {
+      banner = `<div class="note ok" id="flashBox"><span>✅</span><span>Payment received. Collect your items at the desk.</span><button class="x" id="flashX" aria-label="Dismiss">✕</button></div>`;
     }
   }
 
