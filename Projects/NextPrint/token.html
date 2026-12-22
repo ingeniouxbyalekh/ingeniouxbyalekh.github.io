@@ -252,7 +252,7 @@ function render(old) {
   if (isStore) { tag = '<span class="tag paid">Paid online</span>'; sub = 'Your store order is paid. Show the token to collect it.'; }
   else if (amount <= 0) { tag = '<span class="tag none">Not set yet</span>'; sub = 'The shop will add your price after checking your order. This page updates by itself.'; }
   else if (priceSet) { tag = '<span class="tag final">Final price</span>'; sub = 'Set by the shop. This is the only amount you pay.'; }
-  else { tag = '<span class="tag">Estimate</span>'; sub = 'Worked out from your print settings. The shop confirms the final price here, and you only pay the amount shown on this page.'; }
+  else { tag = '<span class="tag">Estimate</span>'; sub = ''; }
 
   const lines = (paid > 0 || due > 0) ? `
     <div class="price-lines">

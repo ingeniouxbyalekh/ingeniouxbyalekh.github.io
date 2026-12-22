@@ -231,27 +231,45 @@
     .pd-gate-card { padding:26px 22px; }
   }
   /* ---- pricing & offers ---- */
-  .pay-title { font-size:1.35rem; margin:0; }
+  #payCard { gap:12px; }
   #payCard > div { flex:1; min-width:0; }
-  .pr-block { margin-bottom:14px; }
-  .pr-fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
-  .of-fields { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
-  .pr-fields label, .of-fields label { display:block; font-size:.78rem; color:var(--ink-soft); }
-  .pr-fields input, .of-fields input { display:block; width:100%; box-sizing:border-box; margin-top:4px; font:inherit; font-size:16px; font-weight:600; color:var(--ink); padding:9px 11px; border:1px solid var(--line); border-radius:8px; background:#fff; }
-  .pr-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:12px; }
-  .pr-save { background:var(--ink); border-color:var(--ink); color:#fff; }
-  .pr-save:hover { color:#fff; background:var(--red); }
-  .pr-actions .chip-btn:disabled, #ofAdd:disabled { opacity:.45; cursor:default; }
-  .of { border:1.5px dashed #f09a1a; background:#fffaf0; border-radius:12px; padding:14px; margin-bottom:12px; }
-  .of.off { border-color:var(--line); background:var(--paper-dim); }
-  .of-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; font-weight:600; }
-  .of-head .switch { transform:scale(.7); transform-origin:right center; }
-  .of-del { margin-left:auto; }
-  @media (max-width:640px){
-    .pr-fields { grid-template-columns:1fr; }
-    .of-fields { grid-template-columns:repeat(2,minmax(0,1fr)); }
-    .seg button { padding:10px 2px; font-size:.74rem; min-width:0; }
-  }
+  .pay-ic { flex:none; width:42px; height:42px; border-radius:12px; display:grid; place-items:center; background:var(--paper-dim); color:var(--ink-soft); }
+  #payCard.open .pay-ic { background:#2f7a4f; color:#fff; }
+  .pay-title { font-size:1.02rem; margin:0; line-height:1.3; }
+  .pr-h { margin:0; font-size:1.1rem; }
+  .pr-block { margin-bottom:22px; }
+  .pr-row { display:flex; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--line); font-weight:600; }
+  .pr-block .pr-h { margin-bottom:4px; }
+  .pr-row > span:nth-child(2) { flex:1; min-width:0; }
+  .ink-dot { flex:none; width:14px; height:14px; border-radius:50%; background:#17181c; }
+  .ink-dot.color { background:conic-gradient(#00a3e0 0 33%,#e6007e 0 66%,#ffd400 0); }
+  .ink-dot.photo { border-radius:4px; background:linear-gradient(135deg,#9fc9ff,#fff 50%,#7aa7e8); box-shadow:0 0 0 1px #7aa7e8; }
+  .money { display:flex; align-items:center; gap:2px; width:104px; box-sizing:border-box; padding:0 10px; background:#fff; border:1.5px solid var(--line); border-radius:10px; }
+  .money::before { content:'₹'; color:var(--ink-soft); font-weight:600; }
+  .money:focus-within { border-color:var(--ink); }
+  .money input { width:100%; min-width:0; border:0; outline:0; background:transparent; font:inherit; font-size:1.15rem; font-weight:700; text-align:right; color:var(--ink); padding:9px 0; }
+  .pr-save { font:inherit; font-weight:600; font-size:.9rem; padding:11px 20px; border:0; border-radius:10px; background:var(--ink); color:#fff; cursor:pointer; }
+  .pr-save:disabled { background:var(--paper-dim); color:var(--ink-soft); cursor:default; }
+  .pr-save.wide { width:100%; margin-top:10px; }
+  .pr-block .p-msg { margin-top:8px; }
+  .of-bar { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; }
+  .of-bar small { font-size:.78rem; font-weight:400; color:var(--ink-soft); }
+  .of-new { font:inherit; font-weight:600; font-size:.85rem; padding:9px 16px; border:0; border-radius:999px; background:var(--red); color:#fff; cursor:pointer; }
+  .of-new:disabled { opacity:.45; }
+  .of { background:#fff; border:1px solid var(--line); border-radius:16px; overflow:hidden; margin-bottom:14px; }
+  .of-head { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 8px 8px 16px; background:#fff1d6; border-bottom:2px dashed #f09a1a; font-weight:700; font-size:1.05rem; }
+  .of.off .of-head { background:var(--paper-dim); border-color:var(--line); color:var(--ink-soft); }
+  .of-head .switch { flex:none; transform:scale(.7); transform-origin:right center; }
+  .of-body { padding:0 16px 14px; }
+  .of .pr-row { padding:9px 0; font-weight:500; }
+  .of .pr-row > span:first-child { flex:1; }
+  .pr-row > span.money.pages { flex:none; }
+  .money.pages::before { content:none; }
+  .of s { color:var(--ink-soft); font-size:.85rem; }
+  .of-foot { display:flex; align-items:center; justify-content:space-between; margin-top:12px; }
+  .of-foot .of-del { font:inherit; font-size:.85rem; font-weight:600; background:none; border:0; padding:8px 0; color:var(--red); cursor:pointer; }
+  .of .p-msg { margin-top:8px; }
+  @media (max-width:640px){ .seg button { padding:10px 2px; font-size:.74rem; min-width:0; } }
   /* ---- stock manager ---- */
   .pcard { display:grid; grid-template-columns:110px 1fr 220px; gap:16px; border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:12px; background:#fff; }
   .pcard.draft { border-color:var(--ink); background:var(--paper-dim); }
@@ -447,35 +465,25 @@
       <div class="info-banner" id="prError"></div>
 
       <div class="card shop-card" id="payCard">
-        <div>
-          <h2 class="pay-title" id="payTitle">Loading…</h2>
-        </div>
-        <label class="switch">
-          <input type="checkbox" id="payToggle" aria-label="Accept Razorpay payments" disabled>
-          <span class="sl"></span>
-        </label>
+        <span class="pay-ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/></svg></span>
+        <div><h2 class="pay-title" id="payTitle">Loading…</h2></div>
+        <label class="switch"><input type="checkbox" id="payToggle" aria-label="Accept Razorpay payments" disabled><span class="sl"></span></label>
       </div>
 
       <div class="card pr-block">
-        <h3>Price per page</h3>
-        <div class="pr-fields">
-          <label>Black &amp; white (₹)<input type="number" id="prBw" min="1" step="1" inputmode="numeric" disabled></label>
-          <label>Colour (₹)<input type="number" id="prColor" min="1" step="1" inputmode="numeric" disabled></label>
-          <label>Glossy paper (₹)<input type="number" id="prPhoto" min="1" step="1" inputmode="numeric" disabled></label>
-        </div>
-        <div class="pr-actions">
-          <button type="button" class="chip-btn pr-save" id="prSave" disabled>Save prices</button>
-          <span class="p-msg" id="prMsg"></span>
-        </div>
+        <h3 class="pr-h">Price per page</h3>
+        <label class="pr-row"><i class="ink-dot bw"></i><span>Black &amp; white</span><span class="money"><input type="number" id="prBw" min="1" step="1" inputmode="numeric" disabled></span></label>
+        <label class="pr-row"><i class="ink-dot color"></i><span>Colour</span><span class="money"><input type="number" id="prColor" min="1" step="1" inputmode="numeric" disabled></span></label>
+        <label class="pr-row"><i class="ink-dot photo"></i><span>Glossy paper</span><span class="money"><input type="number" id="prPhoto" min="1" step="1" inputmode="numeric" disabled></span></label>
+        <div class="p-msg" id="prMsg"></div>
+        <button type="button" class="pr-save wide" id="prSave" disabled>Save prices</button>
       </div>
 
-      <div class="card">
-        <div class="slots-head">
-          <h3>Offers <small id="ofCount"></small></h3>
-          <div class="slots-tools"><button type="button" class="chip-btn" id="ofAdd" disabled>＋ New offer</button></div>
-        </div>
-        <div id="ofList"><div class="empty">Loading…</div></div>
+      <div class="of-bar">
+        <h3 class="pr-h">Offers <small id="ofCount"></small></h3>
+        <button type="button" class="of-new" id="ofAdd" disabled>＋ New offer</button>
       </div>
+      <div id="ofList"><div class="empty">Loading…</div></div>
     </section>
 
     <section class="panel" id="panel-ratings">
@@ -1176,7 +1184,7 @@ function startPricing() {
     db.ref('shop/razorpay').set(on).catch(err => { e.target.checked = Pricing.razorpayOn(); showPrError(err); });
   });
 
-  Object.values(PRICE_FIELDS).forEach(id => $(id).addEventListener('input', () => { pricesDirty = true; setMsg($('prMsg'), 'Not saved yet'); }));
+  Object.values(PRICE_FIELDS).forEach(id => $(id).addEventListener('input', () => { pricesDirty = true; $('prSave').disabled = false; setMsg($('prMsg'), 'Not saved yet'); }));
   $('prSave').addEventListener('click', () => {
     const pricing = {};
     for (const [key, id] of Object.entries(PRICE_FIELDS)) {
@@ -1184,9 +1192,10 @@ function startPricing() {
       if (!pricing[key]) { setMsg($('prMsg'), 'Enter a whole number above 0 in all three boxes.', 'err'); $(id).focus(); return; }
     }
     pricesDirty = false;
+    $('prSave').disabled = true;
     db.ref('shop/pricing').set(pricing)
       .then(() => setMsg($('prMsg'), 'Prices saved ✓', 'ok'))
-      .catch(err => { pricesDirty = true; setMsg($('prMsg'), 'Not saved', 'err'); showPrError(err); });
+      .catch(err => { pricesDirty = true; $('prSave').disabled = false; setMsg($('prMsg'), 'Not saved', 'err'); showPrError(err); });
   });
 
   $('ofAdd').addEventListener('click', () => {
@@ -1196,6 +1205,7 @@ function startPricing() {
     const card = offerCard(id);
     $('ofList').appendChild(card);
     fillOffer(card, { minPages: '', blackAndWhite: '', color: '', photoPaper: '', active: true });
+    renderPricing();
     card.querySelector('[data-f="minPages"]').focus();
   });
 }
@@ -1214,22 +1224,18 @@ function offerCard(id) {
   const card = document.createElement('div');
   card.className = 'of';
   card.dataset.id = id;
+  const row = (key, dot, name) => `<label class="pr-row"><i class="ink-dot ${dot}"></i><span>${name}</span><s data-base="${key}"></s><span class="money"><input type="number" data-f="${key}" min="1" step="1" inputmode="numeric"></span></label>`;
   card.innerHTML = `
     <div class="of-head"><span class="of-title"></span>
       <label class="switch"><input type="checkbox" class="of-on" aria-label="Offer is on"><span class="sl"></span></label></div>
-    <div class="of-fields">
-      <label>Starts at (pages)<input type="number" data-f="minPages" min="2" step="1" inputmode="numeric"></label>
-      <label>B&amp;W (₹/page)<input type="number" data-f="blackAndWhite" min="1" step="1" inputmode="numeric"></label>
-      <label>Colour (₹/page)<input type="number" data-f="color" min="1" step="1" inputmode="numeric"></label>
-      <label>Glossy (₹/page)<input type="number" data-f="photoPaper" min="1" step="1" inputmode="numeric"></label>
-    </div>
-    <div class="pr-actions">
-      <button type="button" class="chip-btn pr-save">Save offer</button>
-      <span class="p-msg"></span>
-      <button type="button" class="btn-danger of-del">Delete</button>
+    <div class="of-body">
+      <label class="pr-row"><span>From pages</span><span class="money pages"><input type="number" data-f="minPages" min="2" step="1" inputmode="numeric"></span></label>
+      ${row('blackAndWhite', 'bw', 'B&amp;W')}${row('color', 'color', 'Colour')}${row('photoPaper', 'photo', 'Glossy')}
+      <div class="p-msg"></div>
+      <div class="of-foot"><button type="button" class="of-del">Delete</button><button type="button" class="pr-save"${ofDrafts.has(id) ? '' : ' disabled'}>Save offer</button></div>
     </div>`;
   const msg = card.querySelector('.p-msg');
-  card.querySelectorAll('[data-f]').forEach(i => i.addEventListener('input', () => { card.dataset.dirty = '1'; setMsg(msg, 'Not saved yet'); }));
+  card.querySelectorAll('[data-f]').forEach(i => i.addEventListener('input', () => { card.querySelector('.pr-save').disabled = false; card.dataset.dirty = '1'; setMsg(msg, 'Not saved yet'); }));
 
   // the switch takes effect at once on a saved offer
   card.querySelector('.of-on').addEventListener('change', e => {
@@ -1258,9 +1264,10 @@ function offerCard(id) {
     updates['shop/offers/' + id] = data;
     const wasDraft = ofDrafts.delete(id);
     delete card.dataset.dirty;
+    card.querySelector('.pr-save').disabled = true;
     db.ref().update(updates)
       .then(() => setMsg(msg, 'Offer saved ✓', 'ok'))
-      .catch(err => { if (wasDraft) ofDrafts.add(id); card.dataset.dirty = '1'; setMsg(msg, 'Not saved', 'err'); showPrError(err); });
+      .catch(err => { if (wasDraft) ofDrafts.add(id); card.dataset.dirty = '1'; card.querySelector('.pr-save').disabled = false; setMsg(msg, 'Not saved', 'err'); showPrError(err); });
   });
 
   card.querySelector('.of-del').addEventListener('click', () => {
@@ -1292,7 +1299,7 @@ function renderPricing() {
     $(id).disabled = false;
     if (!pricesDirty) $(id).value = Pricing.base(OFFER_TYPES[key][0]);
   });
-  $('prSave').disabled = false;
+  $('prSave').disabled = !pricesDirty;
 
   // offers
   $('ofAdd').disabled = false;
@@ -1315,11 +1322,13 @@ function renderPricing() {
       card.querySelector('.of-title').innerHTML = o.minPages + '+ pages' + (o.active ? '' : ' (off)') +
         (useless.length ? ' <small style="font-weight:400;color:var(--red)">' + useless.join(', ') + ': not cheaper than the normal price</small>' : '');
       card.classList.toggle('off', !o.active);
+
     });
     // remove cards for offers deleted elsewhere (keep unsaved drafts)
     Object.entries(cards).forEach(([id, c]) => { if (!ofDrafts.has(id)) c.remove(); });
     list.querySelectorAll('.of').forEach(c => { if (ofDrafts.has(c.dataset.id)) c.querySelector('.of-title').textContent = 'New offer'; });
   }
+  list.querySelectorAll('[data-base]').forEach(el => { el.textContent = '₹' + Pricing.base(OFFER_TYPES[el.dataset.base][0]); });
   $('ofCount').textContent = offers.length ? Pricing.activeOffers().length + ' of ' + offers.length + ' on' : '';
 }
 </script>
