@@ -35,35 +35,17 @@ const CONFIG = {
   },
 
   // --- Payment ---------------------------------------------------
-  // Razorpay checkout. Customers tap "Upload Files", get their token,
-  // and the "Pay now" button then appears on the token screen (opens
-  // the Razorpay popup and marks that request as paid). This is a
-  // client-only integration (no backend to create signed orders or
-  // verify payments server-side) — fine for a low-stakes print-shop
-  // counter flow, but note that payment confirmation is trusted from
-  // the browser response only.
-  paymentsEnabled: true,
-  razorpay: {
-    keyId: "rzp_live_TOsCHwGP3tNy9c",
-  },
+  // No online payment. Customers pay when they collect their order.
 
   // --- Pricing (edit these to match your actual rates) --------
   // Amounts are in rupees per page.
   pricing: {
     blackAndWhite: 4,
-    color: 8,
+    color: 7,
     photoPaper: 30,
     // Blank A4 sheets sold on the upload page (rupees per sheet).
     a4Paper: 1,
   },
-  // Bulk offer: a file with minPages pages OR MORE is charged these
-  // lower per-page rates instead (photo paper has no offer).
-  offer: {
-    minPages: 10,
-    blackAndWhite: 3,
-    color: 7,
-  },
-
   // --- Token ---------------------------------------------------
   // Every submitted print request gets a sequential 4-digit token
   // (1001–9999, wrapping back to 1001), which the customer shows at

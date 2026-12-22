@@ -1818,7 +1818,7 @@ async function processFiles() {
 
 // ---- "Upload Files": prep & upload files (with the animated progress
 // overlay), then save the request as unpaid and hand out the token.
-// "Pay now" is offered on the token screen. ----
+// Payment is collected at pickup. ----
 async function startUpload() {
   if (busy) return;
   if (!sheetModal.hidden) closeSheet();
@@ -1964,7 +1964,6 @@ async function saveRequest(formValues, amount, paymentInfo, notice) {
     token,
     status: 'pending',
     paymentStatus: paymentInfo.paymentStatus,
-    ...(paymentInfo.paymentId ? { paymentId: paymentInfo.paymentId, paymentMethod: 'razorpay' } : {}),
     createdAt: firebase.database.ServerValue.TIMESTAMP,
     ...(filesData.length ? { files: filesData } : {}),
   };

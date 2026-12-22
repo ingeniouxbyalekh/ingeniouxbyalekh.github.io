@@ -1031,7 +1031,7 @@ function startDashboard() {
     }
     const dueNow = Math.max(0, (Number(req.amount) || 0) - paidOf(req));
     if (!(await ask(isStoreOrder
-      ? { title: 'Complete this order?', body: 'Store order, token ' + (req.token || '') + ' — handed over.\nIt moves to the Printed tab.', ok: 'Complete' }
+      ? { title: 'Complete this order?', body: 'Store order, token ' + (req.token || '') + ' — handed over' + (wasPaid ? '.' : ' and ₹' + dueNow + ' received at the counter.\nIt will be marked as paid and added to your earnings.') + '\nIt moves to the Printed tab.', ok: wasPaid ? 'Complete' : 'Complete & mark paid' }
       : { title: 'Complete this token?', body: 'Token ' + (req.token || '') + ' — printed' + (wasPaid ? '.' : ' and ₹' + dueNow + ' received at the counter.\nIt will be marked as paid and added to your earnings.') + '\nIt moves to the Printed tab and its uploaded files are deleted.', ok: wasPaid ? 'Complete' : 'Complete & mark paid' }))) {
       return;
     }
