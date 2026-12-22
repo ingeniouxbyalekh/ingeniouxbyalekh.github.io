@@ -230,6 +230,28 @@
     .pd-art-printer { max-width:110px; order:3; }
     .pd-gate-card { padding:26px 22px; }
   }
+  /* ---- pricing & offers ---- */
+  .pay-title { font-size:1.35rem; margin:0; }
+  #payCard > div { flex:1; min-width:0; }
+  .pr-block { margin-bottom:14px; }
+  .pr-fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+  .of-fields { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+  .pr-fields label, .of-fields label { display:block; font-size:.78rem; color:var(--ink-soft); }
+  .pr-fields input, .of-fields input { display:block; width:100%; box-sizing:border-box; margin-top:4px; font:inherit; font-size:16px; font-weight:600; color:var(--ink); padding:9px 11px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  .pr-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:12px; }
+  .pr-save { background:var(--ink); border-color:var(--ink); color:#fff; }
+  .pr-save:hover { color:#fff; background:var(--red); }
+  .pr-actions .chip-btn:disabled, #ofAdd:disabled { opacity:.45; cursor:default; }
+  .of { border:1.5px dashed #f09a1a; background:#fffaf0; border-radius:12px; padding:14px; margin-bottom:12px; }
+  .of.off { border-color:var(--line); background:var(--paper-dim); }
+  .of-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; font-weight:600; }
+  .of-head .switch { transform:scale(.7); transform-origin:right center; }
+  .of-del { margin-left:auto; }
+  @media (max-width:640px){
+    .pr-fields { grid-template-columns:1fr; }
+    .of-fields { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .seg button { padding:10px 2px; font-size:.74rem; min-width:0; }
+  }
   /* ---- stock manager ---- */
   .pcard { display:grid; grid-template-columns:110px 1fr 220px; gap:16px; border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:12px; background:#fff; }
   .pcard.draft { border-color:var(--ink); background:var(--paper-dim); }
@@ -321,6 +343,7 @@
       <button type="button" data-panel="availability">Availability</button>
       <button type="button" data-panel="stock">Stock</button>
       <button type="button" data-panel="ratings">Ratings</button>
+      <button type="button" data-panel="pricing">Pricing</button>
     </div>
 
     <!-- ===== Visitors ===== -->
@@ -419,6 +442,42 @@
       </div>
     </section>
 
+    <!-- ===== Pricing & offers ===== -->
+    <section class="panel" id="panel-pricing">
+      <div class="info-banner" id="prError"></div>
+
+      <div class="card shop-card" id="payCard">
+        <div>
+          <h2 class="pay-title" id="payTitle">Loading…</h2>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="payToggle" aria-label="Accept Razorpay payments" disabled>
+          <span class="sl"></span>
+        </label>
+      </div>
+
+      <div class="card pr-block">
+        <h3>Price per page</h3>
+        <div class="pr-fields">
+          <label>Black &amp; white (₹)<input type="number" id="prBw" min="1" step="1" inputmode="numeric" disabled></label>
+          <label>Colour (₹)<input type="number" id="prColor" min="1" step="1" inputmode="numeric" disabled></label>
+          <label>Glossy paper (₹)<input type="number" id="prPhoto" min="1" step="1" inputmode="numeric" disabled></label>
+        </div>
+        <div class="pr-actions">
+          <button type="button" class="chip-btn pr-save" id="prSave" disabled>Save prices</button>
+          <span class="p-msg" id="prMsg"></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="slots-head">
+          <h3>Offers <small id="ofCount"></small></h3>
+          <div class="slots-tools"><button type="button" class="chip-btn" id="ofAdd" disabled>＋ New offer</button></div>
+        </div>
+        <div id="ofList"><div class="empty">Loading…</div></div>
+      </div>
+    </section>
+
     <section class="panel" id="panel-ratings">
       <div class="info-banner" id="rtError"></div>
       <div class="grid g-stats">
@@ -454,6 +513,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="config.js"></script>
+<script src="pricing.js"></script>
 <script>
 firebase.initializeApp(CONFIG.firebase);
 const db = firebase.database();
@@ -772,7 +832,7 @@ let started = false;
 function showApp() {
   $('gate').style.display = 'none';
   $('app').style.display = 'block';
-  if (!started) { started = true; startVisitors(); startAvailability(); startRatings(); startStock(); }
+  if (!started) { started = true; startVisitors(); startAvailability(); startRatings(); startStock(); setTimeout(startPricing); }
 }
 if (sessionStorage.getItem('np_admin_page_ok') === '1') showApp(); else $('pw').focus();
 
@@ -1091,6 +1151,176 @@ function startAvailability() {
       .catch(err => { e.target.checked = shopOpen; showDbError(err); });
   });
   setInterval(renderAvailability, 60000); // keep "past" hours and next-slot pill fresh
+}
+
+/* ======================== PRICING & OFFERS ======================== */
+// Stored under shop/ and read by every page through pricing.js.
+const PRICE_FIELDS = { blackAndWhite: 'prBw', color: 'prColor', photoPaper: 'prPhoto' };
+const OFFER_TYPES = { blackAndWhite: ['bw', 'B&amp;W'], color: ['color', 'Colour'], photoPaper: ['photo', 'Glossy'] };
+let pricesDirty = false;     // don't overwrite what is being typed
+const ofDrafts = new Set();  // ids of unsaved new offers
+
+function showPrError(err) {
+  const b = $('prError');
+  b.style.display = 'block';
+  b.innerHTML = '<b>Could not save.</b> ' + esc(err.message || err) + ' — check that your Realtime Database rules allow read/write on the <code>shop</code> path.';
+}
+function setMsg(el, text, kind) { el.textContent = text; el.className = 'p-msg ' + (kind || ''); }
+function wholeRupees(v) { const n = Number(v); return Number.isInteger(n) && n > 0 ? n : null; }
+
+function startPricing() {
+  Pricing.watch(db, renderPricing);
+
+  $('payToggle').addEventListener('change', e => {
+    const on = e.target.checked;
+    db.ref('shop/razorpay').set(on).catch(err => { e.target.checked = Pricing.razorpayOn(); showPrError(err); });
+  });
+
+  Object.values(PRICE_FIELDS).forEach(id => $(id).addEventListener('input', () => { pricesDirty = true; setMsg($('prMsg'), 'Not saved yet'); }));
+  $('prSave').addEventListener('click', () => {
+    const pricing = {};
+    for (const [key, id] of Object.entries(PRICE_FIELDS)) {
+      pricing[key] = wholeRupees($(id).value);
+      if (!pricing[key]) { setMsg($('prMsg'), 'Enter a whole number above 0 in all three boxes.', 'err'); $(id).focus(); return; }
+    }
+    pricesDirty = false;
+    db.ref('shop/pricing').set(pricing)
+      .then(() => setMsg($('prMsg'), 'Prices saved ✓', 'ok'))
+      .catch(err => { pricesDirty = true; setMsg($('prMsg'), 'Not saved', 'err'); showPrError(err); });
+  });
+
+  $('ofAdd').addEventListener('click', () => {
+    const id = db.ref('shop/offers').push().key;
+    ofDrafts.add(id);
+    if (!$('ofList').querySelector('.of')) $('ofList').innerHTML = '';
+    const card = offerCard(id);
+    $('ofList').appendChild(card);
+    fillOffer(card, { minPages: '', blackAndWhite: '', color: '', photoPaper: '', active: true });
+    card.querySelector('[data-f="minPages"]').focus();
+  });
+}
+
+// Offers that were never edited here come from config.js; write them to the
+// database first so changing one offer doesn't drop the others.
+function offerUpdates() {
+  const updates = { 'shop/offersManaged': true };
+  Pricing.offers().forEach(o => {
+    updates['shop/offers/' + o.id] = { minPages: o.minPages, blackAndWhite: o.blackAndWhite, color: o.color, photoPaper: o.photoPaper, active: o.active };
+  });
+  return updates;
+}
+
+function offerCard(id) {
+  const card = document.createElement('div');
+  card.className = 'of';
+  card.dataset.id = id;
+  card.innerHTML = `
+    <div class="of-head"><span class="of-title"></span>
+      <label class="switch"><input type="checkbox" class="of-on" aria-label="Offer is on"><span class="sl"></span></label></div>
+    <div class="of-fields">
+      <label>Starts at (pages)<input type="number" data-f="minPages" min="2" step="1" inputmode="numeric"></label>
+      <label>B&amp;W (₹/page)<input type="number" data-f="blackAndWhite" min="1" step="1" inputmode="numeric"></label>
+      <label>Colour (₹/page)<input type="number" data-f="color" min="1" step="1" inputmode="numeric"></label>
+      <label>Glossy (₹/page)<input type="number" data-f="photoPaper" min="1" step="1" inputmode="numeric"></label>
+    </div>
+    <div class="pr-actions">
+      <button type="button" class="chip-btn pr-save">Save offer</button>
+      <span class="p-msg"></span>
+      <button type="button" class="btn-danger of-del">Delete</button>
+    </div>`;
+  const msg = card.querySelector('.p-msg');
+  card.querySelectorAll('[data-f]').forEach(i => i.addEventListener('input', () => { card.dataset.dirty = '1'; setMsg(msg, 'Not saved yet'); }));
+
+  // the switch takes effect at once on a saved offer
+  card.querySelector('.of-on').addEventListener('change', e => {
+    if (ofDrafts.has(id)) { card.classList.toggle('off', !e.target.checked); return; }
+    const updates = offerUpdates();
+    updates['shop/offers/' + id].active = e.target.checked;
+    db.ref().update(updates).catch(err => { e.target.checked = !e.target.checked; showPrError(err); });
+  });
+
+  card.querySelector('.pr-save').addEventListener('click', () => {
+    const data = { active: card.querySelector('.of-on').checked };
+    const val = f => card.querySelector('[data-f="' + f + '"]').value;
+    data.minPages = wholeRupees(val('minPages'));
+    if (!data.minPages || data.minPages < 2) { setMsg(msg, 'Enter the page count (2 or more).', 'err'); return; }
+    let any = false;
+    for (const [key, [type, label]] of Object.entries(OFFER_TYPES)) {
+      if (val(key) === '') { data[key] = null; continue; }
+      data[key] = wholeRupees(val(key));
+      if (!data[key] || data[key] >= Pricing.base(type)) {
+        setMsg(msg, label.replace('&amp;', '&') + ' offer price must be a whole number below ₹' + Pricing.base(type) + '.', 'err'); return;
+      }
+      any = true;
+    }
+    if (!any) { setMsg(msg, 'Enter at least one offer price.', 'err'); return; }
+    const updates = offerUpdates();
+    updates['shop/offers/' + id] = data;
+    const wasDraft = ofDrafts.delete(id);
+    delete card.dataset.dirty;
+    db.ref().update(updates)
+      .then(() => setMsg(msg, 'Offer saved ✓', 'ok'))
+      .catch(err => { if (wasDraft) ofDrafts.add(id); card.dataset.dirty = '1'; setMsg(msg, 'Not saved', 'err'); showPrError(err); });
+  });
+
+  card.querySelector('.of-del').addEventListener('click', () => {
+    if (ofDrafts.has(id)) { ofDrafts.delete(id); card.remove(); renderPricing(); return; }
+    if (!confirm('Delete this offer? It will disappear from the home and upload pages.')) return;
+    const updates = offerUpdates();
+    updates['shop/offers/' + id] = null;
+    db.ref().update(updates).catch(showPrError);
+  });
+  return card;
+}
+
+function fillOffer(card, o) {
+  card.querySelectorAll('[data-f]').forEach(i => { i.value = o[i.dataset.f] || ''; });
+  card.querySelector('.of-on').checked = o.active;
+}
+
+function renderPricing() {
+  // payment switch
+  const on = Pricing.razorpayOn();
+  $('payToggle').checked = on;
+  $('payToggle').disabled = false;
+  $('payCard').classList.toggle('open', on);
+  $('payCard').classList.toggle('closed', !on);
+  $('payTitle').textContent = on ? 'Razorpay payments are on' : 'Razorpay payments are off';
+
+  // normal prices
+  Object.entries(PRICE_FIELDS).forEach(([key, id]) => {
+    $(id).disabled = false;
+    if (!pricesDirty) $(id).value = Pricing.base(OFFER_TYPES[key][0]);
+  });
+  $('prSave').disabled = false;
+
+  // offers
+  $('ofAdd').disabled = false;
+  const offers = Pricing.offers();
+  const list = $('ofList');
+  const cards = {};
+  list.querySelectorAll('.of').forEach(c => { cards[c.dataset.id] = c; });
+  if (!offers.length && !ofDrafts.size) {
+    list.innerHTML = '<div class="empty">No offers</div>';
+  } else {
+    const empty = list.querySelector('.empty'); if (empty) empty.remove();
+    offers.forEach(o => {
+      const card = cards[o.id] || offerCard(o.id);
+      delete cards[o.id];
+      if (!card.dataset.dirty) fillOffer(card, o);
+      card.querySelector('.of-on').checked = o.active;
+      if (!card.isConnected) list.appendChild(card);
+      // flag prices that no longer beat the normal price
+      const useless = Object.entries(OFFER_TYPES).filter(([k, [t]]) => o[k] !== null && o[k] >= Pricing.base(t)).map(([, [, label]]) => label);
+      card.querySelector('.of-title').innerHTML = o.minPages + '+ pages' + (o.active ? '' : ' (off)') +
+        (useless.length ? ' <small style="font-weight:400;color:var(--red)">' + useless.join(', ') + ': not cheaper than the normal price</small>' : '');
+      card.classList.toggle('off', !o.active);
+    });
+    // remove cards for offers deleted elsewhere (keep unsaved drafts)
+    Object.entries(cards).forEach(([id, c]) => { if (!ofDrafts.has(id)) c.remove(); });
+    list.querySelectorAll('.of').forEach(c => { if (ofDrafts.has(c.dataset.id)) c.querySelector('.of-title').textContent = 'New offer'; });
+  }
+  $('ofCount').textContent = offers.length ? Pricing.activeOffers().length + ' of ' + offers.length + ' on' : '';
 }
 </script>
 </body>

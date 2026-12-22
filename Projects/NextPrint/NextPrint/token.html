@@ -159,6 +159,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script src="config.js"></script>
+<script src="pricing.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const app = $('app');
@@ -204,6 +205,7 @@ if (!parsed) {
   showState('🔗', 'This link doesn’t look right', 'Open the token link you were given after uploading, or send your files again.', '<a class="btn btn-dark" href="upload.html">Send files</a>');
 } else {
   start();
+  Pricing.watch(db, () => { if (req) render(req); });
 }
 
 let req = null, prevAmount = null, surveyHandled = false, flashOpen = true;
@@ -236,7 +238,9 @@ function render(old) {
   const files = Array.isArray(req.files) ? req.files : Object.values(req.files || {});
   const items = Array.isArray(req.items) ? req.items : Object.values(req.items || {});
   const paper = req.paper && Number(req.paper.qty) > 0 ? req.paper : null;
-  const canPay = CONFIG.paymentsEnabled && window.Razorpay && due > 0 && !printed;
+  const online = Pricing.razorpayOn();
+  // no button until the payment setting has loaded, so "Pay now" never flashes when it is off
+  const canPay = Pricing.loaded && (!online || window.Razorpay) && due > 0 && !printed;
   const canAdd = !isStore && req.source !== 'whatsapp' && !printed;
 
   // tell the customer when the shop changes the price while they are watching
@@ -259,7 +263,9 @@ function render(old) {
 
   const payBlock = canPay ? `
     <div class="pay-wrap">
-      <button type="button" class="btn btn-pay" id="payBtn">${paid > 0 ? 'Pay balance' : 'Pay now'} · ₹${due}</button>
+      ${online
+        ? `<button type="button" class="btn btn-pay" id="payBtn">${paid > 0 ? 'Pay balance' : 'Pay now'} · ₹${due}</button>`
+        : '<button type="button" class="btn btn-pay" id="qrBtn">Scan the QR to pay</button>'}
       <small>${priceSet || isStore ? 'Or pay at the counter when you collect.' : 'You can also pay at the counter once the price is confirmed.'}</small>
       <div id="payMsg"></div>
     </div>` : '<div id="payMsg"></div>';
@@ -361,7 +367,7 @@ let paying = false;
 function startPayment(amountDue, btn) {
   const msg = $('payMsg');
   if (paying) return;
-  if (!CONFIG.paymentsEnabled || !window.Razorpay) { msg.innerHTML = '<div class="note err">Online payment is unavailable right now. You can pay at the counter.</div>'; return; }
+  if (!Pricing.razorpayOn() || !window.Razorpay) { msg.innerHTML = '<div class="note err">Online payment is unavailable right now. You can pay at the counter.</div>'; return; }
   msg.innerHTML = '';
   paying = true;
   btn.disabled = true;

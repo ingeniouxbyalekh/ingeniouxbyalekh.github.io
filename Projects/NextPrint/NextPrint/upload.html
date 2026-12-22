@@ -96,6 +96,9 @@
   .modes.sm .mode { box-shadow: none; border-color: var(--line); }
   .modes.sm .mode[aria-pressed="true"] { border-color: var(--ink); }
 
+  /* rates stay invisible until the live prices have arrived */
+  html:not(.prices-ready) small[data-rate], html:not(.prices-ready) .fc-price, html:not(.prices-ready) #barAmount { visibility: hidden; }
+
   /* ---------- offer strip ---------- */
   .offer { margin-bottom: 12px; border-radius: var(--r-sm); padding: 9px 12px; background: linear-gradient(100deg, #fff6e6, #ffeccb); border: 1.5px dashed #f0a53a; color: #5a3200; font-size: .8rem; }
   .offer.unlocked { background: linear-gradient(100deg, #eaf6ee, #dcf0e3); border-color: #6fb78a; color: #1f5a37; }
@@ -502,6 +505,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
 <script src="config.js"></script>
+<script src="pricing.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 $('year').textContent = new Date().getFullYear();
@@ -542,7 +546,7 @@ const MODE_META = {
   photo: { name: 'Glossy paper', short: 'Glossy' },
 };
 function modePrice(t) {
-  return t === 'photo' ? CONFIG.pricing.photoPaper : t === 'color' ? CONFIG.pricing.color : CONFIG.pricing.blackAndWhite;
+  return Pricing.base(t);
 }
 function modeBtnHtml(t, pressed, attr, useShort) {
   return `<button type="button" class="mode" ${attr}="${t}" aria-pressed="${pressed}"><span class="ic">${ICONS[t]}</span><span class="tx"><b>${useShort ? MODE_META[t].short : MODE_META[t].name}</b><small data-rate="${t}">${rateTagHtml(t, false)}</small></span></button>`;
@@ -689,28 +693,16 @@ function orderPages() {
   return base + selectedFiles.reduce((sum, f) => sum + totalPages(f), 0);
 }
 
-function offerUnlocked() {
-  const o = CONFIG.offer;
-  return !!o && orderPages() >= o.minPages;
-}
-
-// offer price per page for a print type. Glossy uses CONFIG.offer.photoPaper
-// (or .glossy) if you set one; otherwise it keeps its normal price.
-function offerRate(t) {
-  const o = CONFIG.offer;
-  if (!o) return modePrice(t);
-  if (t === 'color') return o.color;
-  if (t === 'photo') return o.photoPaper != null ? o.photoPaper : (o.glossy != null ? o.glossy : modePrice('photo'));
-  return o.blackAndWhite;
-}
+// price per page for a print type, with whatever offers this order has unlocked
+function offerRate(t) { return Pricing.rate(t, orderPages()); }
 
 // true only when the offer really lowers this file's rate (drives the "offer" tag)
-function offerApplies(f) { return offerUnlocked() && offerRate(f.printType) < modePrice(f.printType); }
+function offerApplies(f) { return offerRate(f.printType) < modePrice(f.printType); }
 
 // "₹8/page", or "~~₹8~~ ₹7/page" once the offer is unlocked
 function rateTagHtml(t, compact) {
   const base = modePrice(t);
-  const off = offerUnlocked() ? offerRate(t) : base;
+  const off = offerRate(t);
   const unit = compact ? '' : '/page';
   if (off < base) return `<s>₹${base}</s> <i class="np">₹${off}</i>${unit}`;
   return `₹${base}${unit}`;
@@ -720,10 +712,10 @@ function refreshRateTags() {
 }
 
 // price of the files already in the token, re-rated with the current offer state
-function baseTotal() {
-  const un = offerUnlocked();
-  return baseFiles().reduce((sum, b) => sum + (b.pageCount || 0) * ratePerPage(b.printType, un) * (b.copies || 1), 0) + basePaper();
+function savedFilesPrice(files, pages) {
+  return files.reduce((sum, b) => sum + (b.pageCount || 0) * Pricing.rate(b.printType, pages) * (b.copies || 1), 0);
 }
+function baseTotal() { return savedFilesPrice(baseFiles(), orderPages()) + basePaper(); }
 
 /* ---------- A4 paper add-on (₹1 per sheet, quantity chosen by the customer) ---------- */
 function a4Rate() {
@@ -785,11 +777,7 @@ function renderAppendBanner() {
 }
 $('appendBanner').addEventListener('click', e => { if (e.target.closest('#appendCancel')) cancelAppend(); });
 
-function ratePerPage(printType, offer) {
-  return offer ? offerRate(printType) : modePrice(printType);
-}
-
-function fileRate(f) { return ratePerPage(f.printType, offerUnlocked()); }
+function fileRate(f) { return offerRate(f.printType); }
 function filePrice(f) { return effectivePages(f) * fileRate(f) * (f.copies || 1); }
 
 /* ---------- escaping / labels ---------- */
@@ -1002,21 +990,27 @@ function recalcPrice() {
 }
 
 function updateOfferBox() {
-  const o = CONFIG.offer;
-  if (!o || !selectedFiles.length) { offerBox.hidden = true; return; }
-  const glossyOff = offerRate('photo') < modePrice('photo');
-  const ratesTxt = `B&amp;W ₹${o.blackAndWhite} · Colour ₹${o.color}` + (glossyOff ? ` · Glossy ₹${offerRate('photo')}` : '');
+  const offers = Pricing.activeOffers();
+  if (!offers.length || !selectedFiles.length) { offerBox.hidden = true; return; }
   const pages = orderPages();
+  const names = { bw: 'B&amp;W', color: 'Colour', photo: 'Glossy' };
+  const types = Object.keys(names);
+  // the discounted rates an order of n pages gets
+  const ratesAt = n => types.filter(t => Pricing.rate(t, n) < Pricing.base(t))
+    .map(t => `${names[t]} ₹${Pricing.rate(t, n)}`).join(' · ');
+  // the next offer that would make something cheaper than it is now
+  const next = offers.find(o => o.minPages > pages && types.some(t => Pricing.rate(t, o.minPages) < Pricing.rate(t, pages)));
+  const now = ratesAt(pages);
+  if (!next && !now) { offerBox.hidden = true; return; }
   offerBox.hidden = false;
-  if (pages >= o.minPages) {
-    offerBox.className = 'offer unlocked';
-    offerBox.innerHTML = `<span class="tag">Unlocked</span><strong>Bulk offer applied</strong> · ${ratesTxt}/page`;
-  } else {
-    const need = o.minPages - pages;
-    const pct = Math.max(4, Math.round(pages / o.minPages * 100));
-    offerBox.className = 'offer';
-    offerBox.innerHTML = `<span class="tag">Offer</span>Add <strong>${need} more page${need > 1 ? 's' : ''}</strong> → ${ratesTxt}/page<div class="meter"><span style="width:${pct}%"></span></div>`;
+  offerBox.className = now ? 'offer unlocked' : 'offer';
+  let html = now ? `<span class="tag">Unlocked</span><strong>Bulk offer applied</strong> · ${now}/page` : '';
+  if (next) {
+    const need = next.minPages - pages;
+    const pct = Math.max(4, Math.round(pages / next.minPages * 100));
+    html += `${now ? '<br>' : '<span class="tag">Offer</span>'}Add <strong>${need} more page${need > 1 ? 's' : ''}</strong> → ${ratesAt(next.minPages)}/page<div class="meter"><span style="width:${pct}%"></span></div>`;
   }
+  offerBox.innerHTML = html;
 }
 
 function afterChange() {
@@ -1818,10 +1812,16 @@ async function processFiles() {
 
 // ---- "Upload Files": prep & upload files (with the animated progress
 // overlay), then save the request as unpaid and hand out the token.
-// Payment is collected at pickup. ----
+// "Pay now" is offered on the token screen. ----
 async function startUpload() {
   if (busy) return;
   if (!sheetModal.hidden) closeSheet();
+  if (!Pricing.loaded) {
+    uploadBtn.textContent = 'Checking prices…';
+    await Pricing.ready;
+    uploadBtn.textContent = uploadLabel();
+    if (busy) return;
+  }
   const amount = validateAndGetAmount();
   if (amount === null) return;
 
@@ -1919,7 +1919,10 @@ async function appendToRequest(formValues, amount) {
   // `amount` is the new estimated total for everything in the token. If the desk
   // already set its own price, keep that price and only add the extra estimate.
   const prevEstimate = cur.estimatedAmount != null ? Number(cur.estimatedAmount) || 0 : (Number(cur.amount) || 0);
-  const finalAmount = cur.priceSet ? Math.max(0, (Number(cur.amount) || 0) + (amount - prevEstimate)) : amount;
+  // For a desk-set price, add only what the new items cost at today's rates.
+  const oldPages = prevFiles.reduce((sum, b) => sum + (b.pageCount || 0) * (b.copies || 1), 0);
+  const oldNow = savedFilesPrice(prevFiles, oldPages) + (prevPaper ? Number(prevPaper.total) || 0 : 0);
+  const finalAmount = cur.priceSet ? Math.max(0, (Number(cur.amount) || 0) + (amount - (prevFiles.length || prevPaper ? oldNow : prevEstimate))) : amount;
   const tokenHash = cur.tokenHash || req.tokenHash || makeSecret();
   const paymentStatus = prevPaid > 0 && prevPaid >= finalAmount ? 'paid' : 'unpaid';
 
@@ -1964,6 +1967,7 @@ async function saveRequest(formValues, amount, paymentInfo, notice) {
     token,
     status: 'pending',
     paymentStatus: paymentInfo.paymentStatus,
+    ...(paymentInfo.paymentId ? { paymentId: paymentInfo.paymentId, paymentMethod: 'razorpay' } : {}),
     createdAt: firebase.database.ServerValue.TIMESTAMP,
     ...(filesData.length ? { files: filesData } : {}),
   };
@@ -1985,6 +1989,8 @@ async function saveRequest(formValues, amount, paymentInfo, notice) {
 renderA4Card();
 renderFileList();
 initAddMode();
+// redraw prices whenever they are changed in admin
+Pricing.watch(db, () => { renderFileList(); updateSheetLive(); });
 </script>
 <script src="analytics.js"></script>
 </body>

@@ -406,6 +406,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script src="config.js"></script>
+<script src="pricing.js"></script>
 <script>
 firebase.initializeApp(CONFIG.firebase);
 const db = firebase.database();
@@ -880,16 +881,7 @@ window.savePrice = async function (id) {
     renderLater = false; render();
   } catch (err) { alert('Could not update: ' + (err.message || err)); }
 };
-function waRates(pages, kind) {
-  const P = (CONFIG.pricing || {}), O = (CONFIG.offer || {});
-  const base = kind === 'color' ? P.color : kind === 'photo' ? P.photoPaper : P.blackAndWhite;
-  let rate = Number(base) || 0;
-  if (kind !== 'photo' && O.minPages && pages >= Number(O.minPages)) {
-    const off = kind === 'color' ? O.color : O.blackAndWhite;
-    if (off != null) rate = Number(off) || rate;
-  }
-  return rate;
-}
+function waRates(pages, kind) { return Pricing.rate(kind, pages); }
 // WhatsApp tokens: price = pages x rate (B&W / colour / photo) + extra amount (may be negative)
 function waCalc(bw, col, ph, extra) {
   bw = Math.max(0, Math.floor(Number(bw) || 0)); col = Math.max(0, Math.floor(Number(col) || 0)); ph = Math.max(0, Math.floor(Number(ph) || 0));
@@ -951,6 +943,8 @@ window.toggleWA = function () {
 function startDashboard() {
   if (dbStarted) return;
   dbStarted = true;
+  // prices come from admin -> Pricing; redraw the queue when they change
+  Pricing.watch(db, () => render());
 
   db.ref('printRequests').on('value', snapshot => {
     const data = snapshot.val() || {};
@@ -1031,7 +1025,7 @@ function startDashboard() {
     }
     const dueNow = Math.max(0, (Number(req.amount) || 0) - paidOf(req));
     if (!(await ask(isStoreOrder
-      ? { title: 'Complete this order?', body: 'Store order, token ' + (req.token || '') + ' — handed over' + (wasPaid ? '.' : ' and ₹' + dueNow + ' received at the counter.\nIt will be marked as paid and added to your earnings.') + '\nIt moves to the Printed tab.', ok: wasPaid ? 'Complete' : 'Complete & mark paid' }
+      ? { title: 'Complete this order?', body: 'Store order, token ' + (req.token || '') + ' — handed over.\nIt moves to the Printed tab.', ok: 'Complete' }
       : { title: 'Complete this token?', body: 'Token ' + (req.token || '') + ' — printed' + (wasPaid ? '.' : ' and ₹' + dueNow + ' received at the counter.\nIt will be marked as paid and added to your earnings.') + '\nIt moves to the Printed tab and its uploaded files are deleted.', ok: wasPaid ? 'Complete' : 'Complete & mark paid' }))) {
       return;
     }

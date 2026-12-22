@@ -99,6 +99,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script src="config.js"></script>
+<script src="pricing.js"></script>
 <script>
 /* Products, prices and stock come from Firebase (store/products) and are
    managed in admin.html -> Stock. Nothing to edit here. */
@@ -240,7 +241,9 @@ function totals() {
 function update() {
   var s = totals();
   go.disabled = s.n === 0 || busy;
-  document.getElementById('goLabel').textContent = s.n ? 'Pay now · ' + s.n + (s.n > 1 ? ' items' : ' item') : 'Select an item';
+  var online = Pricing.razorpayOn();
+  if (!Pricing.loaded) go.disabled = true;
+  document.getElementById('goLabel').textContent = !s.n ? 'Select an item' : !online ? 'Scan the QR to pay' : 'Pay now · ' + s.n + (s.n > 1 ? ' items' : ' item');
   document.getElementById('goTotal').textContent = s.n ? '₹' + s.t : '';
 }
 
@@ -302,7 +305,8 @@ go.onclick = async function () {
   if (busy) return;
   var s = totals();
   if (!s.n) return;
-  if (!db || !CONFIG.paymentsEnabled || !window.Razorpay) {
+  if (!Pricing.razorpayOn()) return;   // online payment off: the button does nothing
+  if (!db || !window.Razorpay) {
     showSlip('<p class="err">Online payment is unavailable right now. Please try again in a moment.</p>');
     return;
   }
@@ -332,6 +336,7 @@ go.onclick = async function () {
     return;
   }
 
+  if (!Pricing.razorpayOn()) { busy = false; update(); return; }   // switched off while checking stock
   var processing = false;
   var rzp = new Razorpay({
     key: CONFIG.razorpay.keyId,
@@ -394,6 +399,7 @@ async function finishOrder(items, total, paymentId) {
 }
 
 update();
+if (db) Pricing.watch(db, update);
 </script>
 </body>
 </html>
