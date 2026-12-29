@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <script>
+      // Auth guard: this classroom page is for signed-in users only.
+      // Runs synchronously before anything else parses, so a signed-out
+      // visitor never sees the content flash on screen — they're sent
+      // straight to the main site (that's where login/signup and course
+      // access live). Keep this key in sync with AUTH_KEY in auth.js.
+      (function () {
+        try {
+          var raw = localStorage.getItem("PlayLearn_user_v1");
+          var user = raw ? JSON.parse(raw) : null;
+          if (!user || !user.name) window.location.replace("../index.html");
+        } catch (e) {
+          window.location.replace("../index.html");
+        }
+      })();
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PlayLearn || E-Classroom</title>
+    
+    <link rel="stylesheet" href="style.css?v=2">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Community banner — highlighted link to the OUTR Community */
+.pl-community-banner{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 24px;padding:18px 22px;border-radius:16px;background:linear-gradient(135deg,#8E6CEF,#6B49D1);color:#fff;text-decoration:none;box-shadow:0 10px 26px -12px rgba(107,73,209,.6);position:relative;overflow:hidden;transition:transform .2s ease,box-shadow .2s ease}
+.pl-community-banner:hover{transform:translateY(-2px);box-shadow:0 14px 30px -12px rgba(107,73,209,.6)}
+.pl-community-banner::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 1px,transparent 1px 14px);pointer-events:none}
+.pl-community-left{display:flex;align-items:center;gap:14px;min-width:0;position:relative;z-index:1}
+.pl-community-icon{flex-shrink:0;width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center}
+.pl-community-icon svg{width:24px;height:24px;stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pl-community-text strong{display:block;font-size:16px;font-weight:600;line-height:1.3;color:#fff}
+.pl-community-text>span{display:block;font-size:12.5px;line-height:1.4;color:rgba(255,255,255,.88);margin-top:2px}
+.pl-community-badge{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:#fff;color:#6B49D1;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;vertical-align:middle;animation:plPulse 2s ease-in-out infinite}
+.pl-community-cta{flex-shrink:0;position:relative;z-index:1;display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;background:#fff;color:#6B49D1;font-size:13px;font-weight:600;white-space:nowrap}
+.pl-community-cta .arrow{transition:transform .2s ease}
+.pl-community-banner:hover .pl-community-cta .arrow{transform:translateX(3px)}
+@keyframes plPulse{0%,100%{opacity:1}50%{opacity:.6}}
+@media (max-width:620px){.pl-community-banner{flex-direction:column;align-items:flex-start;gap:12px;padding:14px 16px;margin-bottom:18px}.pl-community-text>span{display:none}.pl-community-icon{width:38px;height:38px}.pl-community-cta{align-self:stretch;justify-content:center}}
+</style>
+<style>
+[hidden]{display:none!important}
+.view-notes .pl-community-banner,.view-ebooks .pl-community-banner,.view-pyqs .pl-community-banner,.view-syllabus .pl-community-banner{display:none}
+.classroom-context{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 18px}
+.classroom-context label{display:grid;gap:5px;font-size:12px;color:var(--text-light);font-weight:600}
+.classroom-context select{min-width:0;width:100%;background:var(--white);color:var(--text-dark);font:inherit;font-size:13px;border:1px solid var(--border);border-radius:12px;padding:12px 10px;outline-color:var(--primary)}
+.classroom-ad{width:100%;overflow:hidden;border:1px solid var(--border);border-radius:15px;background:var(--white);margin:18px 0 0}
+.material-card a.dl-btn{display:grid;place-items:center;flex-shrink:0;color:var(--text-dark);text-decoration:none}
+.classroom-ad img{display:block;width:100%;height:auto;max-height:420px;object-fit:contain}
+
+.resource-heading{font-size:22px;color:var(--text-dark);border-left:4px solid var(--primary);padding-left:15px;margin-bottom:25px}
+@media(max-width:480px){.classroom-context{gap:7px;grid-template-columns:.75fr 1.3fr 1fr}.classroom-context select{font-size:11px;padding:11px 5px}.classroom-context label{font-size:10px}}
+
+        body.view-notes .syllabus-container {
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        body.view-notes .category-header {
+            background: var(--primary);
+            color: white;
+            padding: 15px 20px;
+            font-size: 18px;
+            font-weight: 600;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(142, 108, 239, 0.2);
+            margin-top: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        body.view-notes .syllabus-list {
+            margin-top: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        body.view-notes .syllabus-card {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px 22px;
+            background: var(--white);
+            border-radius: 15px;
+            border: 1px solid var(--border);
+            transition: 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        body.view-notes .syllabus-card:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            border-color: var(--primary);
+        }
+
+        body.view-notes .syllabus-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        body.view-notes .syllabus-info i {
+            color: var(--primary);
+            font-size: 20px;
+            background: var(--primary-soft);
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+        }
+
+        body.view-notes .syllabus-info span {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-dark);
+        }
+
+        body.view-notes .download-btn {
+            text-decoration: none;
+            background: var(--bg-light);
+            color: var(--text-dark);
+            padding: 10px 20px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            transition: 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        body.view-notes .download-btn:hover {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        @media (max-width: 768px) {
+            body.view-notes .syllabus-card {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+            body.view-notes .download-btn {
+                width: 100%;
+                justify-content: center;
+            }
+            body.view-notes .welcome-text { display: none !important; }
+            body.view-notes header { justify-content: flex-end; }
+            body.view-notes .mobile-branding { display: block; margin-right: auto; }
+            body.view-notes .main-content { padding-bottom: 100px !important; }
+        }
+    
+        body.view-ebooks .ebook-container {
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        body.view-ebooks .semester-header {
+            background: var(--primary);
+            color: white;
+            padding: 15px 20px;
+            font-size: 18px;
+            font-weight: 600;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(142, 108, 239, 0.2);
+            margin-top: 30px;
+        }
+
+        body.view-ebooks .note-list {
+            margin-top: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        body.view-ebooks .note-card {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: var(--white);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            transition: 0.3s;
+        }
+
+        body.view-ebooks .note-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+
+        body.view-ebooks .note-card span {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-dark);
+        }
+
+        body.view-ebooks .download-btn {
+            text-decoration: none;
+            background: var(--bg-light);
+            color: var(--text-dark);
+            padding: 8px 16px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            transition: 0.3s;
+        }
+
+        body.view-ebooks .download-btn:hover {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        @media (max-width: 768px) {
+            body.view-ebooks .note-card {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 12px;
+            }
+            body.view-ebooks .download-btn {
+                width: 100%;
+                text-align: center;
+            }
+            body.view-ebooks .main-content { padding-bottom: 100px !important; }
+        }
+    
+        body.view-pyqs .pyq-container {
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        body.view-pyqs .semester-header {
+            background: var(--primary);
+            color: white;
+            padding: 15px 20px;
+            font-size: 18px;
+            font-weight: 600;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(142, 108, 239, 0.2);
+            margin-top: 30px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        body.view-pyqs .pyq-list {
+            margin-top: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        body.view-pyqs .paper-card {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: var(--white);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            transition: 0.3s ease;
+        }
+
+        body.view-pyqs .paper-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            border-color: var(--primary);
+        }
+
+        body.view-pyqs .paper-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        body.view-pyqs .paper-info i {
+            color: var(--primary);
+            font-size: 18px;
+        }
+
+        body.view-pyqs .paper-info span {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-dark);
+        }
+
+        body.view-pyqs .download-btn {
+            text-decoration: none;
+            background: var(--bg-light);
+            color: var(--text-dark);
+            padding: 8px 16px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            transition: 0.3s;
+        }
+
+        body.view-pyqs .download-btn:hover {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        @media (max-width: 768px) {
+            body.view-pyqs .paper-card {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 12px;
+            }
+            body.view-pyqs .download-btn {
+                width: 100%;
+                text-align: center;
+            }
+            body.view-pyqs .welcome-text { display: none !important; }
+            body.view-pyqs header { justify-content: flex-end; }
+            body.view-pyqs .mobile-branding { display: block; margin-right: auto; }
+            body.view-pyqs .main-content { padding-bottom: 100px !important; }
+        }
+    
+        body.view-syllabus .syllabus-container {
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        body.view-syllabus .category-header {
+            background: var(--primary);
+            color: white;
+            padding: 15px 20px;
+            font-size: 18px;
+            font-weight: 600;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(142, 108, 239, 0.2);
+            margin-top: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        body.view-syllabus .syllabus-list {
+            margin-top: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        body.view-syllabus .syllabus-card {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px 22px;
+            background: var(--white);
+            border-radius: 15px;
+            border: 1px solid var(--border);
+            transition: 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        body.view-syllabus .syllabus-card:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            border-color: var(--primary);
+        }
+
+        body.view-syllabus .syllabus-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        body.view-syllabus .syllabus-info i {
+            color: var(--primary);
+            font-size: 20px;
+            background: var(--primary-soft);
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+        }
+
+        body.view-syllabus .syllabus-info span {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-dark);
+        }
+
+        body.view-syllabus .download-btn {
+            text-decoration: none;
+            background: var(--bg-light);
+            color: var(--text-dark);
+            padding: 10px 20px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            transition: 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        body.view-syllabus .download-btn:hover {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        @media (max-width: 768px) {
+            body.view-syllabus .syllabus-card {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+            body.view-syllabus .download-btn {
+                width: 100%;
+                justify-content: center;
+            }
+            body.view-syllabus .welcome-text { display: none !important; }
+            body.view-syllabus header { justify-content: flex-end; }
+            body.view-syllabus .mobile-branding { display: block; margin-right: auto; }
+            body.view-syllabus .main-content { padding-bottom: 100px !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-wrapper">
+        <nav class="sidebar">
+    <div class="logo-area"> 
+        <div class="logo-icon"><i class="fas fa-graduation-cap"></i></div>
+        <span>PlayLearn</span>
+    </div>
+    <ul class="nav-links">
+    <a href="index.html" style="color: inherit; text-decoration: none;">
+    <li class="active"><i class="fas fa-th-large"></i> Dashboard</li></a>
+    <a href="../store.html" style="color: inherit; text-decoration: none;">
+    <li><i class="fas fa-store"></i> Store</li></a>
+    <a href="index.html?view=notes" style="color: inherit; text-decoration: none;">
+    <li><i class="fas fa-folder-open"></i> Notes</li></a>
+    <a href="index.html?view=ebooks" style="color: inherit; text-decoration: none;">
+    <li><i class="fas fa-book"></i> Ebooks</li></a>
+    <a href="index.html?view=pyqs" style="color: inherit; text-decoration: none;">
+    <li><i class="fas fa-file-alt"></i> PYQs</li></a>
+    <a href="index.html?view=syllabus" style="color: inherit; text-decoration: none;">
+    <li><i class="fas fa-scroll"></i> Syllabus</li></a>
+    <a href="../contacts.html" style="color: inherit; text-decoration: none;">
+    <li><i class="fas fa-code"></i> Contact Us</li></a>
+</ul>
+    <div class="sidebar-footer">DESIGNED AND DEVELOPED BY #ALEKH</div>
+</nav>
+
+        <main class="main-content">
+            <header>
+                <div class="mobile-branding">PlayLearn</div>
+                <h2 class="welcome-text">Welcome User,</h2>
+                <div class="header-right">
+                    <div class="notif-bell-wrap" id="notifBellWrap">
+                        <i class="fas fa-bell bell-icon" id="notifBellIcon"></i>
+                        <span class="notif-dot" id="notifDot"></span>
+                    </div>
+
+                    <div class="profile-container" id="profileToggle">
+                        <div class="profile-badge" id="profileBadge"><i class="fas fa-user"></i></div>
+
+                        <div class="branch-dropdown" id="branchMenu">
+
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <a class="pl-community-banner" href="../Community/index.html" target="_blank" rel="noopener">
+  <div class="pl-community-left">
+    <div class="pl-community-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+    <div class="pl-community-text">
+      <strong>OUTR Community<span class="pl-community-badge">New</span></strong>
+      <span>Connect with classmates, join groups, share posts and chat.</span>
+    </div>
+  </div>
+  <span class="pl-community-cta">Join the Community <span class="arrow">&rarr;</span></span>
+</a>
+
+<div class="classroom-context" aria-label="Choose classroom">
+    <label>Programme<select id="classroom-programme"><option value="UG">UG</option><option value="PG" selected>PG</option></select></label>
+    <label>Branch<select id="classroom-branch"><option value="pg-mtech-cse">MTech CSE</option></select></label>
+    <label>Semester<select id="classroom-semester"><option value="1">Semester 1</option></select></label>
+</div>
+<div id="overview-view">
+<div class="search-container">
+    <input type="text" placeholder="ex: cc, pyq, syllabus" id="searchBox" autocomplete="off">
+    <i class="fas fa-search" id="searchBtn" style="cursor: pointer;"></i>
+
+    
+</div>
+
+            <section class="classroom-ad" id="classroom-ad" hidden>
+                <img id="classroom-ad-image" alt="PlayLearn announcement banner">
+            </section> 
+            
+            <div style="height: 40px;"></div>
+
+            <section class="study-list">
+                <h3>ClassNotes</h3>
+                <div id="classnotes-list">
+                    <div class="material-card">
+                        <div class="mat-icon purple"><i class="fas fa-spinner fa-spin"></i></div>
+                        <div class="mat-details"><h4>Loading…</h4></div>
+                    </div>
+                </div>
+            </section>
+</div>
+<section id="resource-view" hidden></section>
+        </main>
+
+<nav class="bottom-nav">
+    <a href="index.html" class="nav-link active"><i class="fas fa-home"></i><span>Home</span></a>
+    <a href="index.html?view=notes" class="nav-link"><i class="fas fa-folder"></i><span>Notes</span></a>
+    
+    <div class="nav-link" id="academicsTrigger">
+        <i class="fas fa-th-list"></i> <span>More</span>
+        
+        <div class="utility-menu" id="utilityMenu">
+            <div class="menu-header">Academic Tools</div>
+            <a href="index.html?view=ebooks"><i class="fas fa-book"></i> Ebooks</a>
+            <a href="index.html?view=pyqs"><i class="fas fa-file-alt"></i> PYQs</a>
+            <a href="index.html?view=syllabus"><i class="fas fa-scroll"></i> Syllabus</a>
+        </div>
+    </div>
+
+    <a href="../contacts.html" class="nav-link"><i class="fas fa-code"></i><span>About Us</span></a>
+</nav>
+
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <!-- Notifications popup — see notifications.js. Reuses the site's
+         generic .modal-overlay/.modal markup pattern. -->
+    <div class="modal-overlay" id="notifModalOverlay">
+        <div class="modal notif-modal">
+            <div class="modal-body">
+                <div class="notif-modal-head">
+                    <h3>Notifications</h3>
+                    <div class="notif-head-right">
+                        <span id="notifCounter" class="notif-counter"></span>
+                        <button type="button" class="notif-modal-close" id="notifModalClose" aria-label="Close">&times;</button>
+                    </div>
+                </div>
+                <div id="notifList" class="notif-list">
+                    <p class="notif-empty">Loading…</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
+    <script src="auth.js"></script>
+    <script src="../classroom-seed.js"></script>
+    <script src="../classroom-data.js"></script>
+    <script src="dashboard.js"></script>
+    <script src="notifications.js"></script>
+    <script src="tour.js"></script>
+
+</body>
+</html>
