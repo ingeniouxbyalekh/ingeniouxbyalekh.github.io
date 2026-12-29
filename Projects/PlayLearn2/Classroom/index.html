@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PlayLearn — Classroom</title>
+<meta name="description" content="One academic dashboard for OUTR undergraduate and postgraduate students.">
+<link rel="icon" href="../logo.png"><link rel="stylesheet" href="../campus.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="campus-page">
+<div class="campus-shell">
+<aside class="campus-sidebar">
+<a class="campus-brand" href="index.html"><span class="brand-mark"><i class="fa-solid fa-graduation-cap"></i></span><span>PlayLearn<small>Classroom</small></span></a>
+<div class="nav-caption">WORKSPACE</div>
+<nav aria-label="Classroom">
+<button class="campus-nav active" data-view="overview"><i class="fa-solid fa-table-cells-large"></i> Overview</button>
+<button class="campus-nav" data-view="notes"><i class="fa-regular fa-folder-open"></i> Notes</button>
+<button class="campus-nav" data-view="pyqs"><i class="fa-regular fa-file-lines"></i> Previous papers</button>
+<button class="campus-nav" data-view="ebooks"><i class="fa-solid fa-book-open"></i> eBooks</button>
+<button class="campus-nav" data-view="syllabus"><i class="fa-solid fa-list-check"></i> Syllabus</button>
+<button class="campus-nav" data-view="announcements"><i class="fa-regular fa-bell"></i> Announcements <span class="nav-count" id="nav-count" hidden></span></button>
+</nav>
+<div class="nav-caption">PLAYLEARN</div>
+<nav aria-label="More">
+<a class="campus-nav" href="../store.html"><i class="fa-solid fa-bag-shopping"></i> Store</a>
+<a class="campus-nav" href="../contacts.html"><i class="fa-regular fa-circle-question"></i> Support</a>
+<a class="campus-nav" href="../profile.html"><i class="fa-regular fa-user"></i> Profile</a>
+</nav>
+<div class="sidebar-bottom"><span class="campus-school"><i class="fa-solid fa-building-columns"></i> OUTR, Bhubaneswar</span><a href="../admin.html">Admin</a><a href="../executive.html">Executive</a><small>PlayLearn by Ingenioux</small></div>
+</aside>
+<main class="campus-main">
+<header class="campus-top"><div class="top-title"><button class="icon-btn mobile-menu" id="menu-toggle" aria-label="Open menu" aria-expanded="false"><i class="fa-solid fa-bars"></i></button><span>Classroom</span><span class="top-sep">/</span><strong id="page-title">Overview</strong></div><div class="top-actions"><button class="icon-btn" id="announcement-btn" aria-label="Announcements"><i class="fa-regular fa-bell"></i><span id="bell-dot" hidden></span></button><a class="account-pill" href="../profile.html" id="profile-link"><span id="avatar" class="avatar">P</span><span id="account-name">Profile</span></a><button id="logout-btn" class="icon-btn" title="Sign out" aria-label="Sign out"><i class="fa-solid fa-arrow-right-from-bracket"></i></button></div></header>
+<div class="campus-content">
+<section id="guest" class="surface guest-panel" hidden><div class="brand-mark"><i class="fa-solid fa-graduation-cap"></i></div><h1>Your classroom, all together.</h1><p>Sign in to explore study materials, syllabi and announcements across UG and PG programmes.</p><a class="campus-btn primary" href="../login.html">Sign in / Create account <i class="fa-solid fa-arrow-right"></i></a></section>
+<div id="student-content" hidden>
+<div class="page-intro"><div><p class="eyebrow">YOUR LEARNING SPACE</p><h1 id="greeting">Welcome to PlayLearn</h1><p id="intro-sub">Select your programme and semester to explore your resources.</p></div><button class="campus-btn secondary" id="refresh-btn"><i class="fa-solid fa-rotate-right"></i> Refresh</button></div>
+<section class="program-bar surface" aria-label="Programme selection"><label>Programme<select id="level-select"><option value="UG">Undergraduate (UG)</option><option value="PG">Postgraduate (PG)</option></select></label><label>Branch<select id="branch-select"></select></label><label>Semester<select id="semester-select"></select></label><div class="context-summary"><span class="live-indicator"></span><span id="sync-text">Connecting…</span></div></section>
+<section class="shared-banner" id="shared-banner" aria-label="Campus banner"><div class="banner-default" id="banner-default"><div><div class="banner-label"><i class="fa-solid fa-graduation-cap"></i> PlayLearn</div><h2>Learn at your own pace.</h2><p>Everything you need for your semester, in one place.</p></div><div class="banner-decoration" aria-hidden="true"><i class="fa-solid fa-book-open"></i></div></div><img id="banner-image" alt="PlayLearn campus banner" hidden></section>
+<div id="status-message" class="status-message" role="status" hidden></div>
+<section id="overview-metrics" class="metric-grid"><button class="metric surface" data-view="notes"><span class="metric-icon mint"><i class="fa-regular fa-folder-open"></i></span><span><small>Notes</small><strong id="notes-count">—</strong><span>Available resources</span></span><i class="fa-solid fa-arrow-up-right-from-square metric-arrow"></i></button><button class="metric surface" data-view="pyqs"><span class="metric-icon blue"><i class="fa-regular fa-file-lines"></i></span><span><small>Previous papers</small><strong id="pyqs-count">—</strong><span>Available resources</span></span><i class="fa-solid fa-arrow-up-right-from-square metric-arrow"></i></button><button class="metric surface" data-view="ebooks"><span class="metric-icon amber"><i class="fa-solid fa-book-open"></i></span><span><small>eBooks</small><strong id="ebooks-count">—</strong><span>Available resources</span></span><i class="fa-solid fa-arrow-up-right-from-square metric-arrow"></i></button></section>
+<div class="workspace-grid" id="resource-layout">
+<section class="resource-section">
+<div class="section-head"><div><h2 id="section-title">Your subjects</h2><p id="section-sub">Browse resources for the selected semester.</p></div><span class="count-pill" id="subject-count"></span></div>
+<div class="search-box"><i class="fa-solid fa-magnifying-glass"></i><input id="subject-search" placeholder="Search by subject name or code" aria-label="Search subjects"></div>
+<div class="subject-grid" id="subject-grid" aria-live="polite"><div class="surface empty-panel">Loading subjects…</div></div>
+</section>
+<aside class="workspace-side" id="workspace-side"><section class="surface side-panel"><div class="section-head"><h2>Announcements</h2><button class="text-button" data-view="announcements">View all</button></div><div id="notice-preview" class="notice-list"><p class="muted">Loading…</p></div></section><section class="surface side-panel"><span class="metric-icon blue"><i class="fa-solid fa-list-check"></i></span><h2>Course syllabus</h2><p class="muted">Refer to the official syllabus for your selected semester.</p><button class="campus-btn secondary full" data-view="syllabus">View syllabus <i class="fa-solid fa-arrow-right"></i></button></section><section class="surface side-panel"><h2>Need help?</h2><p class="muted">Reach out to the PlayLearn team for academic or account support.</p><a class="campus-btn secondary full" href="../contacts.html">Contact support <i class="fa-solid fa-arrow-right"></i></a></section></aside>
+</div>
+<section id="special-view" hidden></section>
+</div>
+<footer class="campus-footer"><span>© PlayLearn by Alekh · Ingenioux</span><a href="https://ingenioux.in/Projects/OUTR-Unofficial/" target="_blank" rel="noopener noreferrer">OUTR website <i class="fa-solid fa-arrow-up-right-from-square"></i></a></footer>
+</div>
+</main>
+</div>
+<div id="toast" class="campus-toast" role="status"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<script src="../auth.js"></script><script src="../academic-seed.js"></script><script src="../academic-data.js"></script><script src="../products.js"></script><script src="dashboard.js"></script>
+</body></html>

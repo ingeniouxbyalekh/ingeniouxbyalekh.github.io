@@ -1,0 +1,25 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    {
+      "collectionGroup": "pl_settings",
+      "fieldPath": "imageData",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "chunks",
+      "fieldPath": "data",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "pl_rtdb_records",
+      "fieldPath": "value",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "pl_rtdb_records",
+      "fieldPath": "valueJson",
+      "indexes": []
+    }
+  ]
+}
