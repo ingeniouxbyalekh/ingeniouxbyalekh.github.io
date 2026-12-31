@@ -1,3 +1,4 @@
+import {queueImage} from '../images.js';
 import {config} from '../config.js';
 import {verifiedEmail} from '../profile-manager.js';
 import {doc,loadPeople,loadPhotos,loadDevice,deletePhoto,deleteAccount,loadEmails,setBlocked,unblock,validEmail,refEmail,safeURL} from './data.js';
@@ -82,11 +83,11 @@ function personInfo(p){
  const contact=el('div',undefined,'record-contact');
  contact.append(rowField('Email address',p.email),rowField('Phone number',p.phone));return contact;
 }
-function photoVisual(url,name){
+function photoVisual(url,name,width=400){
  const frame=el('div',undefined,'photo-frame loading');
  if(!safeURL(url)){frame.classList.remove('loading');frame.append(el('span','Unavailable'));return frame;}
  const image=new Image();image.alt=name;image.loading='lazy';image.decoding='async';image.referrerPolicy='no-referrer';
- image.onload=()=>frame.classList.remove('loading');image.onerror=()=>{frame.classList.remove('loading');frame.replaceChildren(el('span','Unavailable'));};image.src=url;frame.append(image);return frame;
+ image.onload=()=>frame.classList.remove('loading');image.onerror=()=>{frame.classList.remove('loading');frame.replaceChildren(el('span','Unavailable'));};frame.append(image);queueImage(image,url,width);return frame;
 }
 function matchesQuery(item,query){
  return [item.photo.name,item.person.name,item.person.email,item.photo.phone,item.person.phone].some(v=>String(v??'').toLowerCase().includes(query));
@@ -95,6 +96,7 @@ function ask(text,label){
  const d=$('ask');$('ask-text').textContent=text;$('ask-ok').textContent=label;d.returnValue='';d.showModal();
  return new Promise(resolve=>d.addEventListener('close',()=>resolve(d.returnValue==='ok'),{once:true}));
 }
+const byName=(a,b)=>String(a.photo.name).localeCompare(String(b.photo.name),'en',{sensitivity:'base'});
 function thumb(item){return photoVisual(item.photo.edited||item.photo.original,item.photo.name);}
 function photoCard(item,{profile=false}={}){
  const {photo,person}=item,card=el('article',undefined,'portrait'),image=btn('',()=>openPhoto(item),'photo-open');
@@ -117,7 +119,7 @@ function who(p){
  text.append(el('strong',p.name||'—'),el('span',p.email,'sub'));box.append(avatar(p),text);return box;
 }
 function renderPeople(){
- const q=$('search').value.trim().toLowerCase(),list=people.filter(p=>[p.name,p.email,p.phone].some(x=>String(x??'').toLowerCase().includes(q))),parent=$('people');
+ const q=$('search').value.trim().toLowerCase(),list=people.filter(p=>[p.name,p.email,p.phone].some(x=>String(x??'').toLowerCase().includes(q))).sort((a,b)=>String(a.name||a.email).localeCompare(String(b.name||b.email),'en',{sensitivity:'base'})),parent=$('people');
  $('count').textContent=String(list.length);parent.replaceChildren();
  for(const p of list){
   const row=el('div',undefined,'row'),actions=el('div',undefined,'row-actions'),blocked=blockedSet.has(p.email);
@@ -129,7 +131,7 @@ function renderPeople(){
  if(!list.length)empty(parent,'No people found.');
 }
 function renderCatalog(){
- const parent=$('all-photos'),q=$('photo-search').value.trim().toLowerCase(),list=(catalog?.items||[]).filter(x=>matchesQuery(x,q));
+ const parent=$('all-photos'),q=$('photo-search').value.trim().toLowerCase(),list=(catalog?.items||[]).filter(x=>matchesQuery(x,q)).sort(byName);
  $('photo-count').textContent=String(list.length);
  parent.replaceChildren(...list.map(item=>photoCard(item)));
  if(!list.length)empty(parent,'No photos found.');
@@ -160,7 +162,7 @@ function option(item,fn){
  b.append(thumb(item),text);return b;
 }
 function renderOptions(){
- const q=$('picker-search').value.trim().toLowerCase(),list=(catalog?.items||[]).filter(x=>matchesQuery(x,q));
+ const q=$('picker-search').value.trim().toLowerCase(),list=(catalog?.items||[]).filter(x=>matchesQuery(x,q)).sort(byName);
  $('picker-list').replaceChildren(...list.map(x=>option(x,()=>{selectedKey=x.photo.key;setPicker(false);renderMatch();})));
  if(!list.length)empty($('picker-list'),'No photos found.');
 }
@@ -253,7 +255,7 @@ function link(label,url){
 }
 function renderPhotoDetail(item,data){
  const {photo}=item,parent=$('photo-detail'),preview=el('div',undefined,'photo-preview'),meta=el('div',undefined,'photo-meta'),actions=el('div',undefined,'inline');
- preview.append(photoVisual(photo.edited||photo.original,photo.name));
+ preview.append(photoVisual(photo.edited||photo.original,photo.name,1000));
  for(const [label,url] of [['Original image',photo.original],['Edited image',photo.edited]]){const a=link(label,url);if(a)actions.append(a);}
  preview.append(actions);
  const photoPanel=el('div',undefined,'record-panel');photoPanel.append(el('h2',photo.name),rowField('Phone number',photo.phone||data.person.phone));

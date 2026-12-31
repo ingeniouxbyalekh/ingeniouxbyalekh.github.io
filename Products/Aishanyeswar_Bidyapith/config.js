@@ -4,7 +4,7 @@ const batchFeast = {
   title: "Batch Feast 2027",
   date: "2027-01-03",
   venue: "Jahania Beach, Astarang",
-  href: "feast.html"
+  href: "Events/batchfeast2027.html"
 };
 
 export const config = {

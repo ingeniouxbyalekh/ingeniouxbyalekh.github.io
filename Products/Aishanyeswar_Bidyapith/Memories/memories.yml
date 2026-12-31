@@ -1,0 +1,30 @@
+name: Update memories
+on:
+  push:
+    paths: ['Products/Aishanyeswar_Bidyapith/Memories/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: memories
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      DIR: Products/Aishanyeswar_Bidyapith/Memories
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install pillow pillow-heif
+      - run: python "$DIR/build.py"
+      - name: Save the list and publish
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A "$DIR"
+          git diff --cached --quiet && exit 0
+          git commit -m "Update memories list"
+          git pull --rebase
+          git push
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || echo "Pages rebuild not requested"

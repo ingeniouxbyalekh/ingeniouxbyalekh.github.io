@@ -1,4 +1,4 @@
-import {config} from './config.js';
+import {config} from '../config.js';
 
 // Compare calendar dates in the venue's time zone, not the visitor's device zone.
 export function eventDayKey(now=new Date(),timeZone=config.eventTimeZone){

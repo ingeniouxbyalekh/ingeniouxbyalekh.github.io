@@ -130,3 +130,8 @@ body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}main{
 .event-date-mark .event-date-year{font-size:10px;letter-spacing:.04em;margin-top:2px}
 .event-empty{color:var(--muted);font-size:14px;margin:0;padding:12px 0}
 @media(max-width:600px){.events-group + .events-group{padding-top:21px;margin-top:24px}.event-list{gap:9px}.event-date-mark{min-width:60px}}
+
+/* Photo viewer: a spinner until the chosen photo is ready. */
+.lightbox-wait{display:grid;place-items:center;width:min(440px,calc(100vw - 54px));height:min(560px,62dvh);margin:auto;color:#d9c7a5;font-size:14px}
+.lightbox-wait[hidden],.lightbox img[hidden]{display:none}
+.lightbox-wait i{width:46px;height:46px;border:3px solid #cfa66d33;border-top-color:#e1c18a;border-radius:50%;animation:orbit .8s linear infinite}

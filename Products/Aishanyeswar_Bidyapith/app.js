@@ -2,7 +2,7 @@ import {checkBlocked,moderationVisible} from './access.js';
 import {config} from './config.js';
 import {normalizeName,normalizePhone,compareNames} from './helpers.js';
 import {verifiedAccount,listOwned,readOwned,updateOwned,deleteOwned} from './profile-manager.js';
-import {watchMedia} from './media.js';
+import {queueImage,sized} from './images.js';
 import {collectDevice,saveDevice} from './device.js';
 import {photoNameKey,originalExtension,reservePhotoNumber,randomPhotoId,uploadNamedPhoto} from './photo-upload.js';
 const $=id=>document.getElementById(id),page=document.body.dataset.page;
@@ -30,15 +30,27 @@ if(privacyNotice){
 }
 const box=$('lightbox');
 if(box){$('close-lightbox').addEventListener('click',()=>box.close());box.addEventListener('click',e=>{if(e.target===box)box.close();});}
-function showPhoto(name,url){if(!box)return;$('lightbox-img').src=url;$('lightbox-img').alt=name;$('lightbox-name').textContent=name;box.showModal();}
+let photoRequest=0;
+function showPhoto(name,url){
+ if(!box)return;
+ const img=$('lightbox-img'),ticket=++photoRequest;
+ let wait=box.querySelector('.lightbox-wait');
+ if(!wait){wait=document.createElement('div');wait.className='lightbox-wait';img.before(wait);}
+ wait.replaceChildren(document.createElement('i'));wait.setAttribute('aria-label','Loading photo');wait.hidden=false;
+ // Remove the previous photo so that it is never shown under a new name.
+ img.hidden=true;img.removeAttribute('src');img.alt=name;$('lightbox-name').textContent=name;box.showModal();
+ const loader=new Image();loader.referrerPolicy='no-referrer';
+ loader.onload=()=>{if(ticket!==photoRequest)return;img.src=loader.src;img.hidden=false;wait.hidden=true;};
+ loader.onerror=()=>{if(ticket!==photoRequest)return;if(loader.src!==url)loader.src=url;else wait.textContent='Photo unavailable';};
+ loader.src=sized(url,1400);
+}
 // Preserve portrait geometry while the image is downloading, including cached images.
 function portraitImage(frame,name,url){
  const wrap=document.createElement('span');wrap.className='portrait-image-wrap portrait-loading';
  const img=document.createElement('img');img.alt=name;img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
  const ready=()=>{wrap.classList.remove('portrait-loading');wrap.classList.add('portrait-ready');};
  const failed=()=>{wrap.classList.remove('portrait-loading');wrap.classList.add('portrait-failed');img.hidden=true;const message=document.createElement('span');message.className='portrait-fallback';message.textContent='Photo unavailable';wrap.append(message);};
- img.addEventListener('load',ready,{once:true});img.addEventListener('error',failed,{once:true});wrap.append(img);frame.append(wrap);img.src=url;
- if(img.complete&&img.naturalWidth)ready();
+ img.addEventListener('load',ready,{once:true});img.addEventListener('error',failed,{once:true});wrap.append(img);frame.append(wrap);queueImage(img,url);
 }
 function skeletonCard(profile=false){
  const f=document.createElement('figure');f.className=(profile?'profile-card':'person')+' skeleton-person';f.setAttribute('aria-hidden','true');
@@ -144,7 +156,7 @@ function watchCombined(section,render,statusId,label){
  watch('current',fs.collection(db,FEAST,section,'records'));
 }
 async function boot(){
- if(!isAuthPage&&!$('members-grid')&&!$('gallery-grid')&&!$('media-grid'))return null;
+ if(!isAuthPage&&!$('members-grid')&&!$('gallery-grid'))return null;
  if(!firebaseReady){failMembers('Firebase configuration required.');if(isAuthPage)showAuthError('Firebase configuration required.');return null;}
  try{
   const base='https://www.gstatic.com/firebasejs/13.5.1/';
@@ -152,7 +164,6 @@ async function boot(){
   const instance=app.initializeApp(config.firebase),db=fs.getFirestore(instance),auth=au.getAuth(instance);backend={db,auth,fs,au};
   if($('members-grid'))watchCombined('batchMembers',renderPeople,'member-status','portraits');
   if($('gallery-grid'))watchCombined('eventGallery',renderGallery,'gallery-status','memories');
-  if($('media-grid'))watchMedia(backend,page);
   if(isAuthPage){
    // Restore a real Firebase session before deciding whether the sign-in card is needed.
    await auth.authStateReady();
